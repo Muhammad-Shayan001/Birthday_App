@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Birthday Memory Game 🎮</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <style>
+    :root{
+      --bg1:#ffecd2;
+      --bg2:#fcb69f;
+      --accent:#ff6b6b;
+      --accent2:#8e44ad;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:'Poppins',system-ui,sans-serif}
+    body{
+      background: linear-gradient(120deg,var(--bg1),var(--bg2));
+      color:#222;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .game-header{text-align:center;margin-bottom:20px}
+    .game-header h1{font-family:'Pacifico',cursive;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,0.2);margin:0}
+    .stats{display:flex;gap:20px;justify-content:center;margin:10px 0;color:#fff}
+    .stat{background:rgba(255,255,255,0.1);padding:10px 16px;border-radius:10px;backdrop-filter:blur(6px)}
+
+    .game-container{display:grid;grid-template-columns:repeat(4,100px);gap:10px;margin:20px 0}
+    .card{
+      width:100px;height:100px;border-radius:12px;background:linear-gradient(135deg,#ffd36b,#ff9a9e);
+      border:none;cursor:pointer;font-size:40px;display:flex;align-items:center;justify-content:center;
+      transition:all 0.3s;box-shadow:0 4px 15px rgba(0,0,0,0.15);position:relative;
+    }
+    .card:hover{transform:scale(1.05)}
+    .card.flipped{background:linear-gradient(135deg,#a6c1ee,#fbc2eb)}
+    .card.matched{background:linear-gradient(135deg,#90EE90,#FFD700);pointer-events:none}
+    .card.matched .emoji{animation:bounce 0.6s ease}
+    @keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+
+    .controls{display:flex;gap:10px;margin-top:20px}
+    .btn{padding:12px 20px;border-radius:10px;border:none;font-size:16px;cursor:pointer;font-weight:700;transition:all 0.2s}
+    .btn-primary{background:linear-gradient(90deg,#ffd36b,#ff6b6b);color:#fff}
+    .btn-primary:hover{transform:scale(1.05)}
+    .btn-secondary{background:rgba(255,255,255,0.2);color:#fff;backdrop-filter:blur(6px)}
+    .btn-secondary:hover{background:rgba(255,255,255,0.3)}
+
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s}
+    .modal.show{opacity:1;pointer-events:auto}
+    .modal-content{background:#fff;padding:24px;border-radius:16px;text-align:center;max-width:460px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+    .modal-content h2{font-family:'Pacifico',cursive;color:var(--accent);margin:0 0 4px}
+    .modal-content p{color:#555;margin:6px 0}
+
+    /* Gift box styles */
+    .gift{width:160px;height:140px;position:relative;perspective:800px;margin-bottom:6px}
+    .box-body{width:100%;height:80%;background:linear-gradient(180deg,#ff6b6b,#ff9a9e);border-radius:8px 8px 12px 12px;position:absolute;bottom:0;left:0;display:flex;align-items:flex-end;justify-content:center}
+    .box-lid{position:absolute;top:0;left:50%;transform:translateX(-50%);width:92%;height:52%;background:linear-gradient(180deg,#ffe082,#ffd36b);border-radius:10px;transform-origin:center bottom;box-shadow:0 10px 20px rgba(0,0,0,0.12);transition:transform 700ms cubic-bezier(.2,.9,.2,1)}
+    .box.open .box-lid{transform:translateX(-50%) rotateX(75deg) translateY(-12px)}
+    .ribbon{position:absolute;left:50%;top:10%;transform:translateX(-50%);width:86%;height:12px;background:linear-gradient(90deg,#fff1, #fff3);border-radius:6px}
+    .bow{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:36px;height:24px;border-radius:6px;background:linear-gradient(90deg,#fff, #ffe6);box-shadow:0 4px 10px rgba(0,0,0,0.1)}
+    .gift .present-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .reveal-message{opacity:0;transform:translateY(10px) scale(0.98);transition:all 420ms ease;max-width:380px}
+    .reveal-message.show{opacity:1;transform:translateY(0) scale(1)}
+
+    /* Popup message that will pop out of the gift */
+    .popup-message{position:relative;width:100%;height:100%;pointer-events:none}
+    .popup-text{position:absolute;left:50%;bottom:8px;transform:translateX(-50%) translateY(0) scale(0.88);background:#fff;color:#333;padding:10px 14px;border-radius:12px;font-weight:800;box-shadow:0 16px 40px rgba(0,0,0,0.18);opacity:0;transition:transform 700ms cubic-bezier(.2,.9,.2,1),opacity 420ms ease}
+    .popup-text.show{opacity:1;transform:translateX(-50%) translateY(-150px) scale(1);animation:popupFloat 3.6s ease-in-out infinite 800ms}
+
+    @keyframes popupFloat{
+      0%{transform:translateX(-50%) translateY(-150px) scale(1)}
+      50%{transform:translateX(-50%) translateY(-160px) scale(1.02)}
+      100%{transform:translateX(-50%) translateY(-150px) scale(1)}
+    }
+
+    /* When present is removed/fading */
+    .box.removed{opacity:0;transform:translateY(12px) scale(0.9);transition:all 420ms ease;pointer-events:none}
+
+    /* Message card that replaces the box */
+    .message-card{width:260px;border-radius:16px;background:linear-gradient(135deg,#ffffff,#fff8f0);box-shadow:0 30px 60px rgba(0,0,0,0.18);padding:18px;opacity:0;transform:translateY(20px) scale(0.94);transition:all 560ms cubic-bezier(.2,.9,.2,1);display:flex;flex-direction:column;align-items:center;gap:8px}
+    .message-card.show{opacity:1;transform:translateY(0) scale(1)}
+    .message-card .card-title{font-family:'Pacifico',cursive;color:var(--accent);font-size:20px;margin:0}
+    .message-card .card-body{color:#333;text-align:center;margin:0;padding:0 6px}
+    .message-card .card-decor{width:48px;height:48px;border-radius:10px;background:linear-gradient(180deg,#ffd36b,#ff9a9e);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 20px rgba(255,107,107,0.16)}
+
+    @media (max-width:600px){
+      .game-container{grid-template-columns:repeat(3,80px);gap:8px}
+      .card{width:80px;height:80px;font-size:32px}
+    }
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <h1>🎮 Memory Match Game</h1>
+    <div class="stats">
+      <div class="stat">Moves: <strong id="moves">0</strong></div>
+      <div class="stat">Matches: <strong id="matches">0</strong></div>
+    </div>
+  </div>
+
+  <div class="game-container" id="gameBoard"></div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="resetBtn">New Game</button>
+    <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+  </div>
+
+  <!-- Win Modal -->
+  <div id="winModal" class="modal">
+    <div class="modal-content animate__animated animate__zoomIn">
+      <h2>🎉 You Won!</h2>
+
+      <div id="giftWrapper" class="gift" aria-hidden="false">
+        <div class="box" id="present">
+          <div class="box-lid"></div>
+          <div class="box-body">
+            <div class="present-inner">
+              <!-- The message will pop out from here -->
+              <div id="popupMessage" class="popup-message">
+                <div id="popupText" class="popup-text"></div>
+              </div>
+            </div>
+          </div>
+          <div class="ribbon"></div>
+          <div class="bow"></div>
+        </div>
+      </div>
+
+      <!-- Hidden card that will replace the present after popup -->
+      <div id="messageCard" class="message-card" aria-hidden="true">
+        <div class="card-decor">🎉</div>
+        <h3 id="cardTitle" class="card-title">A Special Wish</h3>
+        <p id="cardBody" class="card-body">You finished the game — well done!</p>
+      </div>
+
+      <div id="reveal" class="reveal-message">
+        <p id="finalStats"></p>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+        <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    const emojis = ['🎂', '🎈', '🎁', '🎊', '🎉', '🎀', '🎯', '⭐'];
+    const cards = [...emojis, ...emojis];
+    let shuffledCards = cards.sort(() => Math.random() - 0.5);
+    let flipped = [];
+    let matched = [];
+    let moves = 0;
+    let matches = 0;
+
+    const gameBoard = document.getElementById('gameBoard');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    const resetBtn = document.getElementById('resetBtn');
+    const winModal = document.getElementById('winModal');
+
+    function createCard(index) {
+      const card = document.createElement('button');
+      card.className = 'card';
+      card.dataset.index = index;
+      card.innerHTML = '<span class="emoji"></span>';
+      card.addEventListener('click', flipCard);
+      return card;
+    }
+
+    function flipCard(e) {
+      const card = e.target.closest('.card');
+      const index = card.dataset.index;
+
+      if (flipped.includes(index) || matched.includes(index) || flipped.length === 2) return;
+
+      card.classList.add('flipped');
+      card.querySelector('.emoji').textContent = shuffledCards[index];
+      flipped.push(index);
+
+      if (flipped.length === 2) {
+        moves++;
+        movesEl.textContent = moves;
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      const [a, b] = flipped;
+      if (shuffledCards[a] === shuffledCards[b]) {
+        matched.push(a, b);
+        matches++;
+        matchesEl.textContent = matches;
+        document.querySelector(`[data-index="${a}"]`).classList.add('matched');
+        document.querySelector(`[data-index="${b}"]`).classList.add('matched');
+        flipped = [];
+
+            if (matched.length === cards.length) {
+              confetti({ particleCount: 200, spread: 120 });
+              setTimeout(startGiftReveal, 500);
+            }
+      } else {
+        setTimeout(() => {
+          document.querySelector(`[data-index="${a}"]`).classList.remove('flipped');
+          document.querySelector(`[data-index="${b}"]`).classList.remove('flipped');
+          document.querySelector(`[data-index="${a}"]`).querySelector('.emoji').textContent = '';
+          document.querySelector(`[data-index="${b}"]`).querySelector('.emoji').textContent = '';
+          flipped = [];
+        }, 800);
+      }
+    }
+
+    // New gift reveal flow: animate lid then pop message out of the box
+    function startGiftReveal(){
+      // show modal
+      winModal.classList.add('show');
+      const present = document.getElementById('present');
+      const popupText = document.getElementById('popupText');
+      const finalStats = document.getElementById('finalStats');
+      finalStats.textContent = `Moves: ${moves} | Matches: ${matches}`;
+
+      // ensure popup hidden and lid closed
+      popupText.classList.remove('show');
+      present.classList.remove('open');
+
+      // small delay then open the box lid
+      setTimeout(()=>{
+        present.classList.add('open');
+      }, 350);
+
+      // after lid animation completes, set message and pop it out of the box
+      setTimeout(()=>{
+        // put the win message into the popup element
+        const message = `Happy Birthday! 🎉 You finished in ${moves} moves.`;
+        popupText.textContent = message;
+        // show popup with pop & float animation
+        popupText.classList.add('show');
+        // extra confetti for the reveal
+        confetti({ particleCount: 260, spread: 160 });
+
+        // After the popup floats for a moment, fade the present and show a beautiful card
+        setTimeout(()=>{
+          // hide the popup
+          popupText.classList.remove('show');
+          // fade/remove the present
+          present.classList.add('removed');
+          // prepare and show message card
+          const messageCard = document.getElementById('messageCard');
+          const cardBody = document.getElementById('cardBody');
+          const cardTitle = document.getElementById('cardTitle');
+          cardTitle.textContent = 'A Beautiful Wish';
+          cardBody.textContent = `You completed the challenge in ${moves} moves. Wishing you a lovely birthday!`;
+          // small delay to let present fade then show the card
+          setTimeout(()=>{
+            messageCard.classList.add('show');
+            messageCard.setAttribute('aria-hidden','false');
+            confetti({ particleCount: 120, spread: 100 });
+          }, 420);
+        }, 1400);
+      }, 1000);
+    }
+
+    function resetGame() {
+      shuffledCards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+      flipped = [];
+      matched = [];
+      moves = 0;
+      matches = 0;
+      movesEl.textContent = moves;
+      matchesEl.textContent = matches;
+      winModal.classList.remove('show');
+      gameBoard.innerHTML = '';
+      shuffledCards.forEach((_, i) => gameBoard.appendChild(createCard(i)));
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+    document.getElementById('playAgainBtn').addEventListener('click', ()=>{
+      winModal.classList.remove('show');
+      // reset gift and card state
+      const present = document.getElementById('present');
+      const reveal = document.getElementById('reveal');
+      const messageCard = document.getElementById('messageCard');
+      const popupText = document.getElementById('popupText');
+      present.classList.remove('open','removed');
+      reveal.classList.remove('show');
+      popupText.classList.remove('show');
+      messageCard.classList.remove('show');
+      messageCard.setAttribute('aria-hidden','true');
+      resetGame();
+    });
+    resetGame();
+  </script>
+</body>
+</html>

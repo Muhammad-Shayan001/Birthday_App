@@ -1,0 +1,261 @@
+</html>
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Happy Birthday 🎉</title>
+	<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap"
+		rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+	<link rel="stylesheet" href="style.css">
+	<!-- Firebase SDK (compat builds for existing code) -->
+	<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+</head>
+
+<body>
+	<!-- Firebase Setup Modal -->
+	<div id="firebaseSetupModal" class="firebase-setup-modal" aria-hidden="true">
+		<div class="firebase-setup-card">
+			<button id="closeChatSetupModal" class="close">✕</button>
+			<h2>🎉 Birthday Chat Room</h2>
+			<p>Join or create a room to chat with friends!</p>
+
+			<div class="setup-section">
+				<label for="usernameInput">Your Name</label>
+				<input id="usernameInput" type="text" placeholder="Enter your name..." class="setup-input">
+			</div>
+			<div class="setup-section">
+				<label>What would you like to do?</label>
+				<div class="setup-buttons">
+					<button id="createRoomBtn" class="setup-btn primary">Create New Room</button>
+					<span class="or-divider">OR</span>
+					<button id="joinRoomBtn" class="setup-btn secondary">Join Room</button>
+				</div>
+			</div>
+
+			<div id="joinRoomSection" style="display:none" class="setup-section">
+				<label for="roomCodeInput">Enter Room Code</label>
+				<input id="roomCodeInput" type="text" placeholder="e.g., ABC1234" class="setup-input">
+				<button id="confirmJoinBtn" class="setup-btn primary">Join Chat</button>
+			</div>
+
+			<div id="roomInfoDisplay" style="display:none" class="room-info">
+				<p>Room Code: <strong id="displayRoomCode">-</strong></p>
+				<button id="copyRoomCodeBtn" class="setup-btn secondary">Copy Room Code</button>
+				<button id="startChatBtn" class="setup-btn primary">Start Chatting 🎊</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="bg">
+		<!-- New Background Blobs -->
+		<div class="blob blob-1"></div>
+		<div class="blob blob-2"></div>
+		<div class="blob blob-3"></div>
+	</div>
+
+	<header class="topbar">
+		<h1 class="brand">Happy Birthday</h1>
+		<div class="controls">
+			<button id="shareBtn">Share</button>
+			<button id="surpriseBtn" class="primary">Play Surprise</button>
+		</div>
+
+		<!-- New mini-controls: theme toggle and countdown -->
+		<div class="mini-controls">
+			<!-- Theme toggle hidden by default or repurposed since we set a new default theme, 
+                 but keeping structure if user wants manual toggle back. -->
+			<div class="countdown">
+				<span id="countdownDays">—</span>
+				<button id="setBdayBtn" class="secondary">Set Date</button>
+			</div>
+		</div>
+	</header>
+
+	<main class="stage">
+		<section class="card animate__animated animate__fadeInUp">
+			<h2 id="greeting" class="greeting">Happy Birthday!</h2>
+			<p id="subtext" class="subtext">A special wish just for you — may your day be filled with magic.</p>
+
+			<div class="actions">
+				<button id="openBtn">Open Surprise</button>
+				<a href="games.html" class="btn-link">Play Games</a>
+				<button id="openChatBtn">Live Chat</button>
+			</div>
+
+			<!-- Envelope / Letter -->
+			<div class="letter-wrap">
+				<!-- Hidden envelope graphic to be possibly used in JS animation -->
+				<div class="envelope" id="envelope"></div>
+				<button id="openLetterBtn" class="secondary">Read Your Letter 💌</button>
+			</div>
+
+			<!-- New Memories Section -->
+			<div class="memories-section">
+				<h3 class="memories-title">Memory Lane 📸</h3>
+				<div id="memoriesGrid" class="memories-grid">
+					<!-- Photos will populate here -->
+					<div class="memory-card" style="display:none" id="emptyState">
+						<p style="padding:10px; color:#888;">No photos yet!</p>
+					</div>
+				</div>
+				<div style="margin-top:10px;">
+					<input id="photoInput" type="file" accept="image/*" multiple style="display:none">
+					<button id="uploadPhotosBtn" class="secondary" style="font-size:0.9rem">Add Photos</button>
+				</div>
+			</div>
+
+			<!-- Confetti color selector -->
+			<div class="confetti-chooser">
+				<label for="confettiSelect">Style:</label>
+				<select id="confettiSelect">
+					<option value="pastel">Pastel Dream</option>
+					<option value="classic">Classic Party</option>
+					<option value="gold">Golden Glitz</option>
+				</select>
+				<button id="launchConfettiBtn" class="secondary" style="margin-left:5px">Pop!</button>
+			</div>
+
+			<!-- Chat Box -->
+			<div class="chat-box">
+				<div class="chat-header">
+					<h3>💬 Friends Chat</h3>
+					<button id="toggleChat" class="chat-toggle">−</button>
+				</div>
+				<div id="chatMessages" class="chat-messages">
+					<div class="chat-message author">
+						<span class="chat-sender">System</span>
+						<p>Welcome to the party! �</p>
+					</div>
+				</div>
+				<div class="chat-input-area">
+					<input id="chatInput" type="text" placeholder="Say something nice..." class="chat-input">
+					<button id="sendChatBtn" class="chat-send">➤</button>
+				</div>
+			</div>
+		</section>
+
+		<div class="balloons">
+			<div class="balloon b1"></div>
+			<div class="balloon b2"></div>
+			<div class="balloon b3"></div>
+			<div class="balloon b4"></div>
+			<div class="balloon b5"></div>
+		</div>
+	</main>
+
+	<footer class="footer">Made with ❤️ for a special day.</footer>
+
+	<!-- Music Control -->
+	<div id="musicControl" class="music-control" title="Play Music">
+		<div class="music-icon">🎵</div>
+	</div>
+	<audio id="bgMusic" loop>
+		<source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+		<!-- Placeholder, ideally user provides a link or we use a better royalty free one -->
+	</audio>
+
+	<!-- Surprise modal -->
+	<div id="modal" class="modal" aria-hidden="true">
+		<div class="modal-content animate__animated animate__zoomIn">
+			<button id="closeModal" class="close">✕</button>
+			<div class="cake-container">
+				<img class="cake"
+					src="https://images.unsplash.com/photo-1562447457-5799466f5a3a?q=80&w=900&auto=format&fit=crop"
+					alt="Birthday cupcake">
+				<div class="candles" style="display:none"> <!-- Hidden for new image style -->
+					<div class="candle">
+						<div class="flame"></div>
+					</div>
+				</div>
+			</div>
+			<h2 id="modalTitle">Make a Wish!</h2>
+			<div id="messages" class="messages-gallery"></div>
+			<p id="modalMsg">May all your dreams come true this year.</p>
+			<!-- Wish input (user-visible when making a wish) -->
+			<input id="wishText" type="text" placeholder="Type your wish here..." class="message-input"
+				style="margin-top:8px">
+			<div class="modal-actions">
+				<button id="wishBtn" class="primary">Blow Candles & Wish �</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Birthday Modal -->
+	<div id="birthdayModal" class="birthday-modal" aria-hidden="true">
+		<div class="birthday-card animate__animated animate__slideInDown">
+			<button id="closeBdayModal" class="close">✕</button>
+			<h2>🎂 Set The Date 🎂</h2>
+			<div class="birthday-form">
+				<label for="birthdayInput">When is the big day?</label>
+				<input id="birthdayInput" type="date">
+				<div id="bdayInfo" class="birthday-info" style="display:none">
+					<div class="info-item">
+						<span class="info-label">Date</span>
+						<span id="bdayDisplay" class="info-value"></span>
+					</div>
+					<div class="info-item">
+						<span class="info-label">Countdown</span>
+						<span id="daysDisplay" class="info-value"></span>
+					</div>
+				</div>
+				<button id="confirmBdayBtn" class="primary">Start Countdown ⏳</button>
+			</div>
+		</div>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+	<!-- Letter modal (opened when envelope is clicked) -->
+	<div id="letterModal" class="letter-modal" aria-hidden="true">
+		<div class="letter-card animate__animated animate__fadeInUp">
+			<button id="closeLetter" class="close">✕</button>
+			<div class="letter-inner">
+				<h3>Dearest <span id="letterName">Friend</span>,</h3>
+				<p id="letterText">Wishing you a day filled with love, laughter, and all the things that make you smile.
+					Happy Birthday!</p>
+				<div class="letter-sign">— Forever Yours</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Photo Card Modal (Optional usage now) -->
+	<div id="photoCardModal" class="photo-card-modal" aria-hidden="true">
+		<button id="closePhotoCard" class="close">✕</button>
+		<div class="photo-card-container">
+			<div class="photo-card">
+				<img id="photoCardImage" src="" alt="User uploaded photo" />
+				<div class="photo-card-message">
+					<h3>Memories</h3>
+					<p>Captured moments of joy.</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Dua Card Modal -->
+	<div id="duaModal" class="dua-modal" aria-hidden="true">
+		<div class="dua-card-container">
+			<button id="closeDuaModal" class="close">✕</button>
+			<div class="dua-card">
+				<div class="dua-icon">✨</div>
+				<h3>Your Wish is Released!</h3>
+				<p class="user-wish" id="duaWishText"></p>
+				<div class="dua-arabic" dir="rtl">
+					<!-- Keeping original text as requested/context specific -->
+					اللَّهُمَّ يَا وَاحِدُ يَا أَحَدُ، اكْتُبْ لَهَا تَمَامَ أُمْنِيَتِهَا وَتَحْقِيقَ رِجَائِهَا
+				</div>
+				<p class="dua-translation" style="font-size:0.9rem; margin-top:10px;">"May it be fulfilled with grace
+					and joy."</p>
+				<div class="dua-sign">Ameen</div>
+			</div>
+		</div>
+	</div>
+	<script src="firebase-config.js"></script>
+	<script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Catch the Star ⭐</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <style>
+    :root {
+      --bg1: #09203f;
+      --bg2: #537895;
+      --accent: #ffd700;
+      --hole-bg: rgba(0, 0, 0, 0.2);
+      --hole-border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(120deg, var(--bg1), var(--bg2));
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .game-header { text-align: center; margin-bottom: 20px; }
+    .game-header h1 { font-family: 'Pacifico', cursive; color: var(--accent); text-shadow: 0 4px 20px rgba(0,0,0,0.2); margin: 0; font-size: 2.8rem; }
+    .stats { display: flex; gap: 20px; justify-content: center; margin: 10px 0; }
+    .stat { background: rgba(255,255,255,0.1); padding: 10px 16px; border-radius: 10px; backdrop-filter: blur(6px); }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 15px;
+    }
+    .hole {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: var(--hole-bg);
+      border: 2px solid var(--hole-border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      transition: all 0.2s ease;
+    }
+    .hole.star {
+      background: #ffec80;
+      animation: pop-in 0.2s ease-out;
+    }
+    @keyframes pop-in {
+      from { transform: scale(0.8); }
+      to { transform: scale(1); }
+    }
+
+    .controls { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 16px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+    .btn-primary { background: var(--accent); color: var(--bg1); }
+    .btn-primary:hover { transform: scale(1.05); }
+    .btn-secondary { background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(6px); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.3); }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-content { background: #fff; color: #333; padding: 24px; border-radius: 16px; text-align: center; max-width: 350px; }
+    .modal-content h2 { font-family: 'Pacifico', cursive; color: var(--accent); margin: 0 0 10px; }
+
+    @media (max-width: 400px) {
+      .game-board {
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+      }
+      .hole { width: 80px; height: 80px; font-size: 3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <h1>Catch the Star</h1>
+    <div class="stats">
+      <div class="stat">Score: <strong id="score">0</strong></div>
+      <div class="stat">Time Left: <strong id="timeLeft">20</strong></div>
+    </div>
+  </div>
+
+  <div class="game-board" id="gameBoard"></div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn">Start Game</button>
+    <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+  </div>
+
+  <!-- End Game Modal -->
+  <div id="endModal" class="modal">
+    <div class="modal-content animate__animated animate__zoomIn">
+      <h2>Game Over!</h2>
+      <p id="finalScoreText"></p>
+      <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const gameBoard = document.getElementById('gameBoard');
+    const scoreEl = document.getElementById('score');
+    const timeLeftEl = document.getElementById('timeLeft');
+    const startBtn = document.getElementById('startBtn');
+    const endModal = document.getElementById('endModal');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    let score = 0;
+    let timeLeft = 20;
+    let starPosition = null;
+    let starTimerId = null;
+    let countdownTimerId = null;
+    let gameActive = false;
+
+    function createBoard() {
+      for (let i = 0; i < 9; i++) {
+        const hole = document.createElement('div');
+        hole.classList.add('hole');
+        hole.dataset.index = i;
+        hole.addEventListener('mousedown', () => {
+          if (gameActive && hole.dataset.index == starPosition) {
+            score++;
+            scoreEl.textContent = score;
+            starPosition = null; // Prevent multiple clicks
+            hole.classList.remove('star');
+          }
+        });
+        gameBoard.appendChild(hole);
+      }
+    }
+
+    function moveStar() {
+      document.querySelectorAll('.hole').forEach(hole => hole.classList.remove('star'));
+      
+      const holes = document.querySelectorAll('.hole');
+      const randomIndex = Math.floor(Math.random() * holes.length);
+      const randomHole = holes[randomIndex];
+      randomHole.classList.add('star');
+      starPosition = randomHole.dataset.index;
+    }
+
+    function countdown() {
+      timeLeft--;
+      timeLeftEl.textContent = timeLeft;
+
+      if (timeLeft === 0) {
+        clearInterval(countdownTimerId);
+        clearInterval(starTimerId);
+        gameActive = false;
+        finalScoreText.textContent = `You caught ${score} stars!`;
+        endModal.classList.add('show');
+        startBtn.disabled = false;
+      }
+    }
+
+    function startGame() {
+      if (gameActive) return;
+      gameActive = true;
+      score = 0;
+      timeLeft = 20;
+      scoreEl.textContent = score;
+      timeLeftEl.textContent = timeLeft;
+      startBtn.disabled = true;
+      endModal.classList.remove('show');
+
+      starTimerId = setInterval(moveStar, 700);
+      countdownTimerId = setInterval(countdown, 1000);
+    }
+
+    startBtn.addEventListener('click', startGame);
+    playAgainBtn.addEventListener('click', () => {
+        endModal.classList.remove('show');
+        startGame();
+    });
+
+    createBoard();
+  </script>
+</body>
+</html>

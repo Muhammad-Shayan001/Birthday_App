@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic-Tac-Toe ⭕❌</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <style>
+    :root {
+      --bg1: #e0c3fc;
+      --bg2: #8ec5fc;
+      --accent-x: #ff7e5f;
+      --accent-o: #feb47b;
+      --cell-bg: rgba(255, 255, 255, 0.3);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(120deg, var(--bg1), var(--bg2));
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .game-header { text-align: center; margin-bottom: 20px; }
+    .game-header h1 { font-family: 'Pacifico', cursive; text-shadow: 0 4px 20px rgba(0,0,0,0.1); margin: 0; font-size: 2.8rem; }
+    .status { font-size: 1.5rem; font-weight: 600; min-height: 36px; margin: 10px 0; }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 10px;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      border-radius: 12px;
+      background: var(--cell-bg);
+      backdrop-filter: blur(5px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      font-size: 4rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .cell:hover { background: rgba(255, 255, 255, 0.4); }
+    .cell.x { color: var(--accent-x); }
+    .cell.o { color: var(--accent-o); }
+
+    .controls { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 16px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(90deg, #ff7e5f, #feb47b); color: #fff; }
+    .btn-primary:hover { transform: scale(1.05); }
+    .btn-secondary { background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(6px); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.3); }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-content { background: #fff; color: #333; padding: 24px; border-radius: 16px; text-align: center; max-width: 350px; }
+    .modal-content h2 { font-family: 'Pacifico', cursive; color: var(--accent-x); margin: 0 0 10px; }
+
+    @media (max-width: 400px) {
+      .game-board {
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+      }
+      .cell { width: 80px; height: 80px; font-size: 3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <h1>Tic-Tac-Toe</h1>
+    <div class="status" id="status">Player X's turn</div>
+  </div>
+
+  <div class="game-board" id="gameBoard"></div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="resetBtn">Reset Game</button>
+    <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+  </div>
+
+  <!-- Win Modal -->
+  <div id="winModal" class="modal">
+    <div class="modal-content animate__animated animate__zoomIn">
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+      <div style="display:flex;gap:10px;margin-top:15px">
+        <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const gameBoard = document.getElementById('gameBoard');
+    const resetBtn = document.getElementById('resetBtn');
+    const winModal = document.getElementById('winModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    let currentPlayer = 'X';
+    let boardState = ['', '', '', '', '', '', '', '', ''];
+    let gameActive = true;
+
+    const winConditions = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+      [0, 4, 8], [2, 4, 6]             // Diagonals
+    ];
+
+    function handleCellClick(e) {
+      const cell = e.target;
+      const index = cell.dataset.index;
+
+      if (boardState[index] !== '' || !gameActive) {
+        return;
+      }
+
+      boardState[index] = currentPlayer;
+      cell.textContent = currentPlayer;
+      cell.classList.add(currentPlayer.toLowerCase());
+
+      checkResult();
+    }
+
+    function checkResult() {
+      let roundWon = false;
+      for (let i = 0; i < winConditions.length; i++) {
+        const [a, b, c] = winConditions[i];
+        if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+          roundWon = true;
+          break;
+        }
+      }
+
+      if (roundWon) {
+        statusEl.textContent = `Player ${currentPlayer} has won!`;
+        gameActive = false;
+        showModal(`🎉 Player ${currentPlayer} Wins!`, 'Congratulations on your victory!');
+        confetti({ particleCount: 150, spread: 90 });
+        return;
+      }
+
+      if (!boardState.includes('')) {
+        statusEl.textContent = 'Game ended in a draw!';
+        gameActive = false;
+        showModal('🤝 It\'s a Draw!', 'A well-fought game by both sides.');
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusEl.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    function showModal(title, text) {
+      modalTitle.textContent = title;
+      modalText.textContent = text;
+      winModal.classList.add('show');
+    }
+
+    function resetGame() {
+      currentPlayer = 'X';
+      boardState = ['', '', '', '', '', '', '', '', ''];
+      gameActive = true;
+      statusEl.textContent = `Player ${currentPlayer}'s turn`;
+      winModal.classList.remove('show');
+
+      document.querySelectorAll('.cell').forEach(cell => {
+        cell.textContent = '';
+        cell.classList.remove('x', 'o');
+      });
+    }
+
+    function createBoard() {
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.classList.add('cell');
+        cell.dataset.index = i;
+        cell.addEventListener('click', handleCellClick);
+        gameBoard.appendChild(cell);
+      }
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+    playAgainBtn.addEventListener('click', resetGame);
+
+    createBoard();
+  </script>
+</body>
+</html>

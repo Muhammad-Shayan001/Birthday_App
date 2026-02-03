@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Decorate a Cake 🎂</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: #fbc2eb;
+      --bg2: #a6c1ee;
+      --accent: #e056fd;
+      --palette-bg: rgba(255, 255, 255, 0.3);
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(120deg, var(--bg1), var(--bg2));
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .game-header h1 { font-family: 'Pacifico', cursive; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.2); margin: 0; font-size: 2.8rem; }
+    .game-header p { font-weight: 500; margin: 5px 0 15px; }
+
+    .game-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .cake-stand {
+      position: relative;
+      width: 300px;
+      height: 300px;
+    }
+    .cake-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+    }
+
+    .decoration-palette {
+      display: flex;
+      gap: 15px;
+      background: var(--palette-bg);
+      padding: 15px;
+      border-radius: 15px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .deco-item {
+      font-size: 2.5rem;
+      cursor: grab;
+      transition: transform 0.2s;
+    }
+    .deco-item:hover {
+      transform: scale(1.2);
+    }
+
+    .placed-deco {
+      position: absolute;
+      font-size: 2.5rem;
+      cursor: move;
+    }
+
+    .controls { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 16px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { transform: scale(1.05); }
+    .btn-secondary { background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(6px); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.3); }
+
+    @media (max-width: 480px) {
+      .cake-stand { width: 250px; height: 250px; }
+      .decoration-palette { gap: 10px; padding: 10px; }
+      .deco-item, .placed-deco { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <h1>Decorate a Cake</h1>
+    <p>Drag items to decorate your perfect birthday cake!</p>
+  </div>
+
+  <div class="game-area">
+    <div class="cake-stand" id="cakeStand">
+      <img src="https://pngimg.com/uploads/cake/cake_PNG13105.png" alt="Birthday Cake" class="cake-img">
+      <!-- Decorations will be dropped here -->
+    </div>
+    <div class="decoration-palette">
+      <div class="deco-item" draggable="true">🍓</div>
+      <div class="deco-item" draggable="true">🕯️</div>
+      <div class="deco-item" draggable="true">🍒</div>
+      <div class="deco-item" draggable="true">🌸</div>
+      <div class="deco-item" draggable="true">⭐</div>
+      <div class="deco-item" draggable="true">💖</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="resetBtn">Reset Cake</button>
+    <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+  </div>
+
+  <script>
+    const paletteItems = document.querySelectorAll('.deco-item');
+    const cakeStand = document.getElementById('cakeStand');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let draggedItem = null;
+
+    paletteItems.forEach(item => {
+      item.addEventListener('dragstart', (e) => {
+        draggedItem = e.target;
+      });
+    });
+
+    cakeStand.addEventListener('dragover', (e) => {
+      e.preventDefault(); // Necessary to allow dropping
+    });
+
+    cakeStand.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (draggedItem) {
+        const newDeco = draggedItem.cloneNode(true);
+        newDeco.classList.remove('deco-item');
+        newDeco.classList.add('placed-deco');
+        
+        // Calculate position relative to the cake stand
+        const rect = cakeStand.getBoundingClientRect();
+        const x = e.clientX - rect.left - (newDeco.offsetWidth / 2);
+        const y = e.clientY - rect.top - (newDeco.offsetHeight / 2);
+
+        newDeco.style.left = `${x}px`;
+        newDeco.style.top = `${y}px`;
+
+        makeDraggable(newDeco);
+        cakeStand.appendChild(newDeco);
+      }
+    });
+
+    function makeDraggable(element) {
+        let isDragging = false;
+        let offsetX, offsetY;
+
+        element.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            offsetX = e.clientX - element.getBoundingClientRect().left;
+            offsetY = e.clientY - element.getBoundingClientRect().top;
+            element.style.cursor = 'grabbing';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const cakeRect = cakeStand.getBoundingClientRect();
+                let newX = e.clientX - cakeRect.left - offsetX;
+                let newY = e.clientY - cakeRect.top - offsetY;
+
+                // Constrain within the cake stand
+                newX = Math.max(0, Math.min(newX, cakeRect.width - element.offsetWidth));
+                newY = Math.max(0, Math.min(newY, cakeRect.height - element.offsetHeight));
+
+                element.style.left = `${newX}px`;
+                element.style.top = `${newY}px`;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            element.style.cursor = 'move';
+        });
+    }
+
+    resetBtn.addEventListener('click', () => {
+      const placedDecos = cakeStand.querySelectorAll('.placed-deco');
+      placedDecos.forEach(deco => deco.remove());
+    });
+
+  </script>
+</body>
+</html>

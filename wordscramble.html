@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Love Word Scramble 💌</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: #ff6e7f;
+      --bg2: #bfe9ff;
+      --accent: #ff3e5e;
+      --card-bg: rgba(255, 255, 255, 0.4);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(120deg, var(--bg1), var(--bg2));
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .game-header h1 { font-family: 'Pacifico', cursive; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.2); margin: 0; font-size: 2.8rem; }
+    
+    .game-container {
+      background: var(--card-bg);
+      padding: 2rem 2.5rem;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+      width: 100%;
+      max-width: 450px;
+    }
+
+    .scrambled-word {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 5px;
+      background: rgba(0,0,0,0.1);
+      padding: 1rem;
+      border-radius: 10px;
+      margin: 1rem 0;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      font-size: 1rem;
+      opacity: 0.9;
+      min-height: 24px;
+    }
+
+    .answer-input {
+      width: 100%;
+      padding: 0.8rem;
+      margin: 1rem 0;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.5);
+      background: transparent;
+      color: #fff;
+      font-size: 1.2rem;
+      text-align: center;
+      outline: none;
+    }
+    .answer-input::placeholder { color: rgba(255,255,255,0.7); }
+
+    .feedback {
+      font-size: 1.2rem;
+      font-weight: 600;
+      min-height: 30px;
+      margin-top: 10px;
+    }
+
+    .controls { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 16px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { transform: scale(1.05); }
+    .btn-secondary { background: rgba(255,255,255,0.2); color: #fff; backdrop-filter: blur(6px); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.3); }
+
+  </style>
+</head>
+<body>
+  <div class="game-header">
+    <h1>Love Word Scramble</h1>
+  </div>
+
+  <div class="game-container">
+    <p class="hint" id="hintText"></p>
+    <div class="scrambled-word" id="scrambledWord"></div>
+    <input type="text" class="answer-input" id="answerInput" placeholder="Type your answer here...">
+    <div class="feedback" id="feedbackText"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="nextBtn">Next Word</button>
+    <a href="games.html" class="btn btn-secondary" style="text-decoration:none;display:inline-block">Back to Games</a>
+  </div>
+
+  <script>
+    const wordList = [
+      { word: 'forever', hint: 'For all time' },
+      { word: 'darling', hint: 'An endearing form of address' },
+      { word: 'cherish', hint: 'To protect and care for lovingly' },
+      { word: 'passion', hint: 'Strong and barely controllable emotion' },
+      { word: 'together', hint: 'With each other' },
+      { word: 'romance', hint: 'A feeling of excitement and mystery associated with love' },
+      { word: 'sweetheart', hint: 'A beloved person' },
+      { word: 'adore', hint: 'To love and respect deeply' },
+      { word: 'always', hint: 'On all occasions; forever' },
+      { word: 'beautiful', hint: 'Pleasing the senses or mind' },
+      { word: 'bliss', hint: 'Perfect happiness; great joy' },
+      { word: 'cuddle', hint: 'To hold close in one\'s arms' },
+      { word: 'devotion', hint: 'Love, loyalty, or enthusiasm for a person' },
+      { word: 'embrace', hint: 'To hold someone closely in one\'s arms' },
+      { word: 'eternity', hint: 'Infinite or unending time' },
+      { word: 'faithful', hint: 'Remaining loyal and steadfast' },
+      { word: 'happiness', hint: 'The state of being happy' },
+      { word: 'heart', hint: 'The center of emotion and love' },
+      { word: 'honesty', hint: 'The quality of being truthful' },
+      { word: 'honey', hint: 'A sweet term of endearment' },
+      { word: 'journey', hint: 'A long and often difficult process of personal change' },
+      { word: 'kindness', hint: 'The quality of being friendly and generous' },
+      { word: 'laughter', hint: 'The action or sound of laughing' },
+      { word: 'loyalty', hint: 'A strong feeling of support or allegiance' },
+      { word: 'magic', hint: 'A quality of being beautiful and delightful' },
+      { word: 'marriage', hint: 'A formal union of two people' },
+      { word: 'memory', hint: 'Something remembered from the past' },
+      { word: 'moments', hint: 'A very brief period of time' },
+      { word: 'partner', hint: 'One of a pair of people engaged in the same activity' },
+      { word: 'promise', hint: 'A declaration that one will do a particular thing' },
+      { word: 'respect', hint: 'A feeling of deep admiration for someone' },
+      { word: 'soulmate', hint: 'A person ideally suited to another as a close friend or romantic partner' },
+      { word: 'special', hint: 'Better, greater, or otherwise different from what is usual' },
+      { word: 'sunshine', hint: 'A source of cheerfulness or happiness' },
+      { word: 'support', hint: 'To give assistance to' },
+      { word: 'treasure', hint: 'To value someone or something greatly' },
+      { word: 'trust', hint: 'Firm belief in the reliability or ability of someone' },
+      { word: 'unity', hint: 'The state of being joined as a whole' },
+      { word: 'wonderful', hint: 'Inspiring delight, pleasure, or admiration' }
+    ];
+
+    const scrambledWordEl = document.getElementById('scrambledWord');
+    const hintTextEl = document.getElementById('hintText');
+    const answerInput = document.getElementById('answerInput');
+    const feedbackTextEl = document.getElementById('feedbackText');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let currentWord = '';
+
+    function scrambleWord(word) {
+      let scrambled = word.split('').sort(() => Math.random() - 0.5).join('');
+      // Ensure the scrambled word is not the same as the original
+      return scrambled === word ? scrambleWord(word) : scrambled;
+    }
+
+    function loadNewWord() {
+      const { word, hint } = wordList[Math.floor(Math.random() * wordList.length)];
+      currentWord = word;
+      
+      scrambledWordEl.textContent = scrambleWord(word);
+      hintTextEl.textContent = `Hint: ${hint}`;
+      answerInput.value = '';
+      feedbackTextEl.textContent = '';
+      answerInput.focus();
+    }
+
+    function checkAnswer() {
+      const userAnswer = answerInput.value.trim().toLowerCase();
+      if (userAnswer === currentWord) {
+        feedbackTextEl.textContent = 'Correct! 🎉';
+        feedbackTextEl.style.color = '#4caf50';
+        setTimeout(loadNewWord, 1500);
+      } else {
+        feedbackTextEl.textContent = 'Try again!';
+        feedbackTextEl.style.color = '#ff5252';
+      }
+    }
+
+    answerInput.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') {
+        checkAnswer();
+      } else {
+        feedbackTextEl.textContent = '';
+      }
+    });
+
+    nextBtn.addEventListener('click', loadNewWord);
+
+    loadNewWord();
+  </script>
+</body>
+</html>
